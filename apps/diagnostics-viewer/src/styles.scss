@@ -1,0 +1,14 @@
+/* Tailwind CSS v3 */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Angular Material theme */
+@import '@angular/material/prebuilt-themes/azure-blue.css';
+
+/* Global styles */
+html, body {
+  height: 100%;
+  margin: 0;
+}
+

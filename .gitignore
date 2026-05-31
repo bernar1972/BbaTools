@@ -1,0 +1,42 @@
+# Build outputs
+bin/
+obj/
+dist/
+coverage/
+TestResults/
+
+# Node.js
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# IDE / user-specific
+.vs/
+.idea/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+*.DotSettings.user
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs / temp
+*.log
+tmp/
+temp/
+
+# Environment / secrets
+.env
+.env.*
+secrets.json
+appsettings.Development.json
+
+# Repository metadata and agent config
+.github/
+.sdd/
+AGENTS.md

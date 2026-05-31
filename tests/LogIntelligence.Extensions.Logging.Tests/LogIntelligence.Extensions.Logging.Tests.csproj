@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFrameworks>net8.0;net10.0</TargetFrameworks>
+    <AssemblyName>LogIntelligence.Extensions.Logging.Tests</AssemblyName>
+    <RootNamespace>LogIntelligence.Extensions.Logging.Tests</RootNamespace>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Logging" Version="10.0.8" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.12.0" />
+    <PackageReference Include="Serilog" Version="4.3.1" />
+    <PackageReference Include="xunit" Version="2.9.2" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\LogIntelligence.Extensions.Logging\LogIntelligence.Extensions.Logging.csproj" />
+    <ProjectReference Include="..\..\src\LogIntelligence.Serilog\LogIntelligence.Serilog.csproj" />
+    <ProjectReference Include="..\..\src\LogIntelligence.Core\LogIntelligence.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="..\Shared\RecordingDiagnosticRecordSink.cs" Link="Shared\RecordingDiagnosticRecordSink.cs" />
+    <Compile Include="..\Shared\ThrowingInsightProvider.cs" Link="Shared\ThrowingInsightProvider.cs" />
+  </ItemGroup>
+</Project>

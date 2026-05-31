@@ -1,0 +1,252 @@
+﻿<div class="min-h-screen bg-gray-50">
+  <header class="bg-white shadow">
+    <div class="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
+      <h1 class="text-3xl font-bold tracking-tight text-gray-900">
+        Log Intelligence Diagnostics Viewer
+      </h1>
+    </div>
+  </header>
+
+  <main class="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+    <!-- File Upload Section -->
+    @if (!hasRecords() && !isLoading()) {
+      <div class="rounded-lg border-2 border-dashed border-gray-300 bg-white p-12 text-center">
+        <svg class="mx-auto h-12 w-12 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+        </svg>
+        <h3 class="mt-2 text-sm font-semibold text-gray-900">No diagnostics loaded</h3>
+        <p class="mt-1 text-sm text-gray-500">Load an NDJSON diagnostic file to begin</p>
+        <div class="mt-6">
+          <label class="inline-flex cursor-pointer items-center rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600">
+            <mat-icon class="mr-2">upload_file</mat-icon>
+            Select File
+            <input type="file" accept=".ndjson,.json" class="hidden" (change)="onFileSelected($event)" />
+          </label>
+        </div>
+      </div>
+    }
+
+    <!-- Loading State -->
+    @if (isLoading()) {
+      <div class="flex items-center justify-center rounded-lg bg-white p-12">
+        <mat-spinner diameter="40"></mat-spinner>
+        <span class="ml-3 text-sm text-gray-700">Loading diagnostic records...</span>
+      </div>
+    }
+
+    <!-- Error State -->
+    @if (error()) {
+      <mat-card class="mb-4 bg-red-50">
+        <mat-card-content>
+          <div class="flex items-start">
+            <mat-icon class="mr-2 text-red-600">error</mat-icon>
+            <div>
+              <h3 class="text-sm font-semibold text-red-800">Error Loading File</h3>
+              <p class="mt-1 text-sm text-red-700">{{ error() }}</p>
+            </div>
+          </div>
+        </mat-card-content>
+      </mat-card>
+    }
+
+    <!-- Records List -->
+    @if (hasRecords() && !isLoading()) {
+      <div class="mb-4 flex items-center justify-between">
+        <div class="flex items-center space-x-4">
+          <h2 class="text-lg font-semibold text-gray-900">
+            Diagnostic Records ({{ recordsCount() }})
+          </h2>
+          <label class="inline-flex cursor-pointer items-center rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500">
+            <mat-icon class="mr-2">upload_file</mat-icon>
+            Load Another File
+            <input type="file" accept=".ndjson,.json" class="hidden" (change)="onFileSelected($event)" />
+          </label>
+        </div>
+        <button mat-button (click)="clearRecords()" class="text-gray-600 hover:text-gray-900">
+          <mat-icon class="mr-1">clear</mat-icon>
+          Clear
+        </button>
+      </div>
+
+      <div class="grid gap-6 lg:grid-cols-2">
+        <!-- Records List Panel -->
+        <div class="rounded-lg bg-white shadow">
+          <div class="border-b border-gray-200 px-4 py-3">
+            <h3 class="text-sm font-semibold text-gray-900">Records</h3>
+          </div>
+          <mat-list class="max-h-[70vh] overflow-y-auto">
+            @for (record of records(); track record.recordId) {
+              <mat-list-item
+                class="cursor-pointer hover:bg-gray-50"
+                [class.bg-indigo-50]="selectedRecord()?.recordId === record.recordId"
+                (click)="selectRecord(record.recordId)">
+                <div class="flex w-full items-start justify-between py-2">
+                  <div class="flex-1">
+                    <div class="flex items-center space-x-2">
+                      <span [class]="'inline-flex rounded-full px-2 py-1 text-xs font-semibold ' + getSeverityColorClass(record.envelope.severity)">
+                        {{ record.envelope.severity }}
+                      </span>
+                      @if (record.envelope.correlationId) {
+                        <span class="text-xs text-gray-500">
+                          {{ record.envelope.correlationId }}
+                        </span>
+                      }
+                    </div>
+                    <p class="mt-1 text-sm font-medium text-gray-900">
+                      {{ record.envelope.messageTemplate }}
+                    </p>
+                    <p class="mt-1 text-xs text-gray-500">
+                      {{ formatDate(record.envelope.occurredAtUtc) }}
+                    </p>
+                    @if (record.insight) {
+                      <div class="mt-2 flex items-center space-x-1 text-xs text-green-600">
+                        <mat-icon class="text-sm">check_circle</mat-icon>
+                        <span>Analysis available</span>
+                      </div>
+                    }
+                  </div>
+                  <mat-icon class="text-gray-400">chevron_right</mat-icon>
+                </div>
+              </mat-list-item>
+            }
+          </mat-list>
+        </div>
+
+        <!-- Detail Panel -->
+        <div class="rounded-lg bg-white shadow">
+          @if (selectedRecord(); as record) {
+            <div class="border-b border-gray-200 px-4 py-3">
+              <h3 class="text-sm font-semibold text-gray-900">Diagnostic Details</h3>
+            </div>
+            <div class="max-h-[70vh] overflow-y-auto p-4">
+              <!-- Envelope Details -->
+              <section class="mb-6">
+                <h4 class="mb-2 text-sm font-semibold text-gray-700">Event Information</h4>
+                <dl class="space-y-2">
+                  <div>
+                    <dt class="text-xs font-medium text-gray-500">Event ID</dt>
+                    <dd class="mt-0.5 text-sm text-gray-900">{{ record.envelope.eventId }}</dd>
+                  </div>
+                  <div>
+                    <dt class="text-xs font-medium text-gray-500">Occurred At</dt>
+                    <dd class="mt-0.5 text-sm text-gray-900">{{ formatDate(record.envelope.occurredAtUtc) }}</dd>
+                  </div>
+                  <div>
+                    <dt class="text-xs font-medium text-gray-500">Severity</dt>
+                    <dd class="mt-0.5">
+                      <span [class]="'inline-flex rounded-full px-2 py-1 text-xs font-semibold ' + getSeverityColorClass(record.envelope.severity)">
+                        {{ record.envelope.severity }}
+                      </span>
+                    </dd>
+                  </div>
+                  <div>
+                    <dt class="text-xs font-medium text-gray-500">Message</dt>
+                    <dd class="mt-0.5 text-sm text-gray-900">{{ record.envelope.messageTemplate }}</dd>
+                  </div>
+                  @if (record.envelope.exceptionSummary) {
+                    <div>
+                      <dt class="text-xs font-medium text-gray-500">Exception</dt>
+                      <dd class="mt-0.5 text-sm font-mono text-red-600">
+                        {{ record.envelope.exceptionSummary }}
+                      </dd>
+                    </div>
+                  }
+                  @if (record.envelope.correlationId) {
+                    <div>
+                      <dt class="text-xs font-medium text-gray-500">Correlation ID</dt>
+                      <dd class="mt-0.5 text-sm font-mono text-gray-900">{{ record.envelope.correlationId }}</dd>
+                    </div>
+                  }
+                </dl>
+              </section>
+
+              <!-- Insight Section -->
+              @if (record.insight; as insight) {
+                <section class="mb-6 rounded-lg bg-green-50 p-4">
+                  <h4 class="mb-3 flex items-center text-sm font-semibold text-green-900">
+                    <mat-icon class="mr-2 text-green-600">lightbulb</mat-icon>
+                    AI Diagnosis
+                  </h4>
+                  <dl class="space-y-3">
+                    <div>
+                      <dt class="text-xs font-medium text-green-700">Summary</dt>
+                      <dd class="mt-1 text-sm text-green-900">{{ insight.summary }}</dd>
+                    </div>
+                    <div>
+                      <dt class="text-xs font-medium text-green-700">Probable Cause</dt>
+                      <dd class="mt-1 text-sm text-green-900">{{ insight.probableCause }}</dd>
+                    </div>
+                    <div>
+                      <dt class="text-xs font-medium text-green-700">Suggested Fix</dt>
+                      <dd class="mt-1 text-sm font-semibold text-green-900">{{ insight.suggestedFix }}</dd>
+                    </div>
+                    <div class="flex items-center justify-between">
+                      <div>
+                        <dt class="text-xs font-medium text-green-700">Confidence</dt>
+                        <dd class="mt-0.5 text-sm text-green-900">{{ (insight.confidence * 100).toFixed(0) }}%</dd>
+                      </div>
+                      <div>
+                        <dt class="text-xs font-medium text-green-700">Provider</dt>
+                        <dd class="mt-0.5 text-sm text-green-900">{{ insight.provider }}</dd>
+                      </div>
+                    </div>
+                    <div>
+                      <dt class="text-xs font-medium text-green-700">Analyzed At</dt>
+                      <dd class="mt-0.5 text-sm text-green-900">{{ formatDate(insight.analyzedAtUtc) }}</dd>
+                    </div>
+                  </dl>
+                </section>
+              } @else {
+                <section class="mb-6 rounded-lg bg-gray-50 p-4">
+                  <p class="text-sm text-gray-600">No AI analysis available for this record.</p>
+                </section>
+              }
+
+              <!-- Sanitized Properties -->
+              @if (record.envelope.sanitizedProperties && Object.keys(record.envelope.sanitizedProperties).length > 0) {
+                <section class="mb-6">
+                  <h4 class="mb-2 text-sm font-semibold text-gray-700">Sanitized Properties</h4>
+                  <div class="rounded-lg bg-gray-50 p-3">
+                    <dl class="space-y-1">
+                      @for (prop of Object.entries(record.envelope.sanitizedProperties); track prop[0]) {
+                        <div class="flex justify-between">
+                          <dt class="text-xs font-medium text-gray-600">{{ prop[0] }}</dt>
+                          <dd class="text-xs text-gray-900">{{ prop[1] ?? 'null' }}</dd>
+                        </div>
+                      }
+                    </dl>
+                  </div>
+                </section>
+              }
+
+              <!-- Processing Metadata -->
+              @if (record.processingMetadata && Object.keys(record.processingMetadata).length > 0) {
+                <section>
+                  <h4 class="mb-2 text-sm font-semibold text-gray-700">Processing Metadata</h4>
+                  <div class="rounded-lg bg-gray-50 p-3">
+                    <dl class="space-y-1">
+                      @for (meta of Object.entries(record.processingMetadata); track meta[0]) {
+                        <div class="flex justify-between">
+                          <dt class="text-xs font-medium text-gray-600">{{ meta[0] }}</dt>
+                          <dd class="text-xs text-gray-900">{{ meta[1] ?? 'null' }}</dd>
+                        </div>
+                      }
+                    </dl>
+                  </div>
+                </section>
+              }
+            </div>
+          } @else {
+            <div class="flex h-full items-center justify-center p-12">
+              <div class="text-center">
+                <mat-icon class="mx-auto h-12 w-12 text-gray-400">info</mat-icon>
+                <p class="mt-2 text-sm text-gray-500">Select a record to view details</p>
+              </div>
+            </div>
+          }
+        </div>
+      </div>
+    }
+  </main>
+</div>
+
